@@ -21,18 +21,11 @@ import android.widget.TextView
 
 /**
  * Control remoto IR para tiras/lamparas LED de 24 teclas (protocolo NEC extendido).
- * Direccion: 0x00, 0xEF  |  Comandos: 0x00 .. 0x17
- *
- * Si tu lampara no responde, lo unico que hay que cambiar son
- * ADDR_LOW / ADDR_HIGH y/o el campo "cmd" de cada tecla.
+ * El envio de la senal esta en IrSender.kt (direccion y protocolo).
+ * Si tu lampara no responde, cambia ADDR_LOW / ADDR_HIGH alli
+ * y/o el campo "cmd" de cada tecla aqui.
  */
 class MainActivity : Activity() {
-
-    companion object {
-        const val FREQ = 38000
-        const val ADDR_LOW = 0x00
-        const val ADDR_HIGH = 0xEF
-    }
 
     private data class Key(
         val cmd: Int,
@@ -171,30 +164,7 @@ class MainActivity : Activity() {
     // ---- Envio IR ----------------------------------------------------------
 
     private fun send(cmd: Int) {
-        val manager = ir ?: return
-        if (!manager.hasIrEmitter()) return
-        try {
-            manager.transmit(FREQ, buildNec(cmd))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    /** NEC extendido: [addrLow, addrHigh, cmd, ~cmd], cada byte LSB primero. */
-    private fun buildNec(cmd: Int): IntArray {
-        val bytes = intArrayOf(ADDR_LOW, ADDR_HIGH, cmd and 0xFF, cmd.inv() and 0xFF)
-        val p = ArrayList<Int>()
-        p.add(9000)
-        p.add(4500)
-        for (b in bytes) {
-            for (i in 0..7) {
-                p.add(560)
-                p.add(if (((b shr i) and 1) == 1) 1690 else 560)
-            }
-        }
-        p.add(560)
-        p.add(40000)
-        return p.toIntArray()
+        IrSender.send(this, cmd)
     }
 
     private fun startRepeat(cmd: Int) {

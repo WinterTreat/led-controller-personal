@@ -7,3 +7,8 @@ Control remoto IR (24 teclas, NEC 38 kHz) sin anuncios. Fondo negro, solo los bo
 4. Instala el APK en el telefono.
 
 Si la lampara no responde: editar ADDR_LOW / ADDR_HIGH y los comandos en MainActivity.kt.
+
+## Widget
+Mantén pulsada la pantalla de inicio -> Widgets -> **Control LED**.
+Tira de colores (rojo -> rosa, blanco al final): al tocar uno se envía ENCENDIDO + ese color.
+Botón **OFF** a la derecha: solo apaga.
