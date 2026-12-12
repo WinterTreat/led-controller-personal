@@ -97,6 +97,7 @@ class MainActivity : Activity() {
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
             setPadding(dp(16), dp(24), dp(16), dp(24))
         }
 
@@ -109,7 +110,7 @@ class MainActivity : Activity() {
             })
         }
 
-        for (r in 0 until 6) {
+        for (r in 5 downTo 0) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = 4f
