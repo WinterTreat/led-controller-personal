@@ -24,7 +24,13 @@ object IrSender {
     private val executor = Executors.newSingleThreadExecutor()
 
     /** Envia un comando sin bloquear al que llama. */
-    fun sendAsync(context: Context, cmd: Int, turnOnFirst: Boolean = false) {
+    fun sendAsync(
+        context: Context,
+        cmd: Int,
+        turnOnFirst: Boolean = false,
+        addrLow: Int = ADDR_LOW,
+        addrHigh: Int = ADDR_HIGH
+    ) {
         val app = context.applicationContext
         executor.execute {
             if (turnOnFirst) {
@@ -34,24 +40,29 @@ object IrSender {
                 } catch (_: InterruptedException) {
                 }
             }
-            transmit(app, cmd)
+            transmit(app, cmd, addrLow, addrHigh)
         }
     }
 
-    private fun transmit(context: Context, cmd: Int) {
+    private fun transmit(
+        context: Context,
+        cmd: Int,
+        addrLow: Int = ADDR_LOW,
+        addrHigh: Int = ADDR_HIGH
+    ) {
         val manager = context.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
             ?: return
         if (!manager.hasIrEmitter()) return
         try {
-            manager.transmit(FREQ, buildNec(cmd))
+            manager.transmit(FREQ, buildNec(cmd, addrLow, addrHigh))
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
     /** NEC extendido: [addrLow, addrHigh, cmd, ~cmd], cada byte LSB primero. */
-    private fun buildNec(cmd: Int): IntArray {
-        val bytes = intArrayOf(ADDR_LOW, ADDR_HIGH, cmd and 0xFF, cmd.inv() and 0xFF)
+    private fun buildNec(cmd: Int, addrLow: Int, addrHigh: Int): IntArray {
+        val bytes = intArrayOf(addrLow and 0xFF, addrHigh and 0xFF, cmd and 0xFF, cmd.inv() and 0xFF)
         val p = ArrayList<Int>()
         p.add(9000)
         p.add(4500)

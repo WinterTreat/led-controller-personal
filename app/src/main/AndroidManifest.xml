@@ -21,6 +21,18 @@
             </intent-filter>
         </activity>
 
+        <!-- TEMPORAL: pantalla de prueba de codigos. Borrar junto con TestActivity.kt -->
+        <activity
+            android:name=".TestActivity"
+            android:exported="true"
+            android:label="Test IR"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".LedWidgetProvider"
             android:exported="false"
