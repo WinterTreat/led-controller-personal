@@ -10,5 +10,7 @@ Si la lampara no responde: editar ADDR_LOW / ADDR_HIGH y los comandos en MainAct
 
 ## Widget
 Mantén pulsada la pantalla de inicio -> Widgets -> **Control LED**.
-Tira de colores (rojo -> rosa, blanco al final): al tocar uno se envía ENCENDIDO + ese color.
-Botón **OFF** a la derecha: solo apaga.
+Tres botones: **ON**, **OFF** y **☰** (abre la app). Tocar una zona vacía del widget también abre la app.
+
+## Colores
+Al pulsar un color en la app se envía primero ENCENDIDO y luego el color.

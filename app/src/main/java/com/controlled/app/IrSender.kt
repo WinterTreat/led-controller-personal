@@ -2,6 +2,7 @@ package com.controlled.app
 
 import android.content.Context
 import android.hardware.ConsumerIrManager
+import java.util.concurrent.Executors
 
 /**
  * Envio IR compartido por la app y el widget.
@@ -16,7 +17,28 @@ object IrSender {
     const val CMD_OFF = 0x02
     const val CMD_ON = 0x03
 
-    fun send(context: Context, cmd: Int) {
+    /** Pausa entre ENCENDIDO y el color (ms). Subela si la lampara no hace caso al color. */
+    private const val PAUSE_AFTER_ON_MS = 180L
+
+    // Un solo hilo: las senales salen siempre en orden y sin bloquear la interfaz.
+    private val executor = Executors.newSingleThreadExecutor()
+
+    /** Envia un comando sin bloquear al que llama. */
+    fun sendAsync(context: Context, cmd: Int, turnOnFirst: Boolean = false) {
+        val app = context.applicationContext
+        executor.execute {
+            if (turnOnFirst) {
+                transmit(app, CMD_ON)
+                try {
+                    Thread.sleep(PAUSE_AFTER_ON_MS)
+                } catch (_: InterruptedException) {
+                }
+            }
+            transmit(app, cmd)
+        }
+    }
+
+    private fun transmit(context: Context, cmd: Int) {
         val manager = context.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
             ?: return
         if (!manager.hasIrEmitter()) return
@@ -25,16 +47,6 @@ object IrSender {
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-
-    /** Envia ENCENDIDO y, tras una pausa corta, el comando de color. */
-    fun sendOnThenColor(context: Context, cmd: Int) {
-        send(context, CMD_ON)
-        try {
-            Thread.sleep(180)
-        } catch (_: InterruptedException) {
-        }
-        send(context, cmd)
     }
 
     /** NEC extendido: [addrLow, addrHigh, cmd, ~cmd], cada byte LSB primero. */

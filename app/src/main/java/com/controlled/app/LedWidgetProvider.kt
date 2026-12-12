@@ -8,35 +8,14 @@ import android.content.Intent
 import android.widget.RemoteViews
 
 /**
- * Widget: tira de colores (de rojo a rosa, y blanco al final) + boton OFF.
- * Tocar un color envia ENCENDIDO + ese color. Tocar OFF solo apaga.
+ * Widget discreto: ON | OFF | abrir la app.
+ * Tocar una zona vacia del widget tambien abre la app.
  */
 class LedWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        const val ACTION_COLOR = "com.controlled.app.WIDGET_COLOR"
-        const val ACTION_OFF = "com.controlled.app.WIDGET_OFF"
+        const val ACTION_SEND = "com.controlled.app.WIDGET_SEND"
         const val EXTRA_CMD = "cmd"
-
-        // id de cada celda de la tira -> comando del color
-        private val CELLS = listOf(
-        R.id.cell_0 to 0x04,
-        R.id.cell_1 to 0x08,
-        R.id.cell_2 to 0x0C,
-        R.id.cell_3 to 0x10,
-        R.id.cell_4 to 0x14,
-        R.id.cell_5 to 0x09,
-        R.id.cell_6 to 0x05,
-        R.id.cell_7 to 0x0D,
-        R.id.cell_8 to 0x11,
-        R.id.cell_9 to 0x15,
-        R.id.cell_10 to 0x0A,
-        R.id.cell_11 to 0x06,
-        R.id.cell_12 to 0x0E,
-        R.id.cell_13 to 0x12,
-        R.id.cell_14 to 0x16,
-        R.id.cell_15 to 0x07
-        )
     }
 
     override fun onUpdate(
@@ -46,50 +25,44 @@ class LedWidgetProvider : AppWidgetProvider() {
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_led)
 
-        for ((viewId, cmd) in CELLS) {
-            views.setOnClickPendingIntent(viewId, pending(context, ACTION_COLOR, cmd))
-        }
-        views.setOnClickPendingIntent(
-            R.id.btn_off,
-            pending(context, ACTION_OFF, IrSender.CMD_OFF)
-        )
+        views.setOnClickPendingIntent(R.id.btn_on, sendIntent(context, IrSender.CMD_ON))
+        views.setOnClickPendingIntent(R.id.btn_off, sendIntent(context, IrSender.CMD_OFF))
+
+        val open = openAppIntent(context)
+        views.setOnClickPendingIntent(R.id.btn_app, open)
+        views.setOnClickPendingIntent(R.id.widget_root, open)
 
         appWidgetManager.updateAppWidget(appWidgetIds, views)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-
-        val action = intent.action
-        if (action != ACTION_COLOR && action != ACTION_OFF) return
-
+        if (intent.action != ACTION_SEND) return
         val cmd = intent.getIntExtra(EXTRA_CMD, -1)
         if (cmd < 0) return
-
-        val result = goAsync()
-        Thread {
-            try {
-                if (action == ACTION_OFF) {
-                    IrSender.send(context, cmd)
-                } else {
-                    IrSender.sendOnThenColor(context, cmd)
-                }
-            } finally {
-                result.finish()
-            }
-        }.start()
+        IrSender.sendAsync(context, cmd)
     }
 
-    private fun pending(context: Context, action: String, cmd: Int): PendingIntent {
+    private fun sendIntent(context: Context, cmd: Int): PendingIntent {
         val intent = Intent(context, LedWidgetProvider::class.java).apply {
-            this.action = action
+            action = ACTION_SEND
             putExtra(EXTRA_CMD, cmd)
         }
-        // requestCode distinto por comando para que cada celda tenga su propio PendingIntent
-        val requestCode = (if (action == ACTION_OFF) 1000 else 2000) + cmd
         return PendingIntent.getBroadcast(
             context,
-            requestCode,
+            1000 + cmd,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun openAppIntent(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        }
+        return PendingIntent.getActivity(
+            context,
+            0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

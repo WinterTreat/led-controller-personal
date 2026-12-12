@@ -69,6 +69,16 @@ class MainActivity : Activity() {
         Key(0x17, "SMOOTH", Color.parseColor("#9E9E9E"), Color.BLACK, false, 11f)
     )
 
+    // Teclas de color: al pulsarlas se envia primero ENCENDIDO y luego el color.
+    // (Brillo, ON, OFF y los efectos FLASH/STROBE/FADE/SMOOTH quedan fuera.)
+    private val colorCmds = setOf(
+        0x04, 0x05, 0x06, 0x07,
+        0x08, 0x09, 0x0A,
+        0x0C, 0x0D, 0x0E,
+        0x10, 0x11, 0x12,
+        0x14, 0x15, 0x16
+    )
+
     private var ir: ConsumerIrManager? = null
     private val handler = Handler(Looper.getMainLooper())
     private var repeater: Runnable? = null
@@ -148,7 +158,7 @@ class MainActivity : Activity() {
                 MotionEvent.ACTION_DOWN -> {
                     v.alpha = 0.55f
                     v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    send(key.cmd)
+                    IrSender.sendAsync(this, key.cmd, turnOnFirst = key.cmd in colorCmds)
                     if (key.repeat) startRepeat(key.cmd)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -163,15 +173,11 @@ class MainActivity : Activity() {
 
     // ---- Envio IR ----------------------------------------------------------
 
-    private fun send(cmd: Int) {
-        IrSender.send(this, cmd)
-    }
-
     private fun startRepeat(cmd: Int) {
         stopRepeat()
         val r = object : Runnable {
             override fun run() {
-                send(cmd)
+                IrSender.sendAsync(this@MainActivity, cmd)
                 handler.postDelayed(this, 120)
             }
         }
